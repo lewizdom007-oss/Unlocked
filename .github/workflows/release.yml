@@ -52,4 +52,9 @@ jobs:
           This release does not include FRP bypass, account removal, credential extraction, or firmware-security circumvention features.
           "@
           $notes | Set-Content -Path release-notes.md -Encoding utf8
-          gh release create $tag DarsUnlocker-win-x64.zip --title "DarsUnlocker $tag" --notes-file release-notes.md
+          gh release view $tag *> $null
+          if ($LASTEXITCODE -eq 0) {
+            gh release upload $tag DarsUnlocker-win-x64.zip --clobber
+          } else {
+            gh release create $tag DarsUnlocker-win-x64.zip --title "DarsUnlocker $tag" --notes-file release-notes.md
+          }
