@@ -1,0 +1,55 @@
+name: Publish DarsUnlocker Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-release:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 8
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Restore
+        run: dotnet restore DarsUnlocker/DarsUnlocker.csproj
+
+      - name: Publish Windows x64
+        run: dotnet publish DarsUnlocker/DarsUnlocker.csproj -c Release -r win-x64 --self-contained true /p:PublishSingleFile=true /p:EnableCompressionInSingleFile=true -o artifacts/DarsUnlocker-win-x64
+
+      - name: Package release ZIP
+        shell: pwsh
+        run: Compress-Archive -Path "artifacts/DarsUnlocker-win-x64/*" -DestinationPath "DarsUnlocker-win-x64.zip" -Force
+
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: pwsh
+        run: |
+          $tag = "${{ github.ref_name }}"
+          $notes = @"
+          ## DarsUnlocker $tag
+
+          Clean Windows x64 launcher build.
+
+          ### Included
+          - Self-contained Windows x64 application
+          - External tool launching and local tool configuration
+          - Read-only ADB device diagnostics
+
+          ### Requirements
+          - Windows 10/11 x64
+
+          This release does not include FRP bypass, account removal, credential extraction, or firmware-security circumvention features.
+          "@
+          $notes | Set-Content -Path release-notes.md -Encoding utf8
+          gh release create $tag DarsUnlocker-win-x64.zip --title "DarsUnlocker $tag" --notes-file release-notes.md
